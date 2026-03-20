@@ -1,0 +1,7 @@
+Run this commands
+
+
+Step1 :- python -m venv venv
+Step2 :- venv\Scripts\activate
+Step3 :- pip install -r requirements.txt
+Step4 :- streamlit run app.py
