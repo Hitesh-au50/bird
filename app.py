@@ -18,26 +18,61 @@ st.set_page_config(
 # Custom styles for background, KPI cards, and sidebar
 st.markdown("""
 <style>
-body {background-color: #0E1117;}  /* Dark background for entire app */
 
+/* BACKGROUND */
+[data-testid="stAppViewContainer"] {
+    background: linear-gradient(135deg, #020617, #0f172a);
+    color: white;
+}
+
+/* HEADER */
+h1, h2, h3 {
+    color: #e2e8f0;
+}
+
+/* KPI CARD (GLASS EFFECT) */
 .kpi-card {
     padding: 20px;
-    border-radius: 12px;
-    color: white;
+    border-radius: 16px;
     text-align: center;
+    font-weight: bold;
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    transition: 0.3s;
+}
+.kpi-card:hover {
+    transform: translateY(-5px) scale(1.03);
+}
+
+/* GRADIENT KPI COLORS */
+.kpi1 {background: linear-gradient(135deg, #3b82f6, #06b6d4);}
+.kpi2 {background: linear-gradient(135deg, #22c55e, #4ade80);}
+.kpi3 {background: linear-gradient(135deg, #f97316, #fb923c);}
+.kpi4 {background: linear-gradient(135deg, #ef4444, #f87171);}
+
+/* SIDEBAR */
+section[data-testid="stSidebar"] {
+    background: #020617;
+}
+
+/* BUTTON */
+.stDownloadButton button {
+    background: linear-gradient(90deg, #00DBDE, #FC00FF);
+    color: white;
+    border-radius: 10px;
     font-weight: bold;
 }
 
-/* Gradient backgrounds for KPIs */
-.kpi1 {background: linear-gradient(135deg, #1f77b4, #17becf);}
-.kpi2 {background: linear-gradient(135deg, #2ca02c, #98df8a);}
-.kpi3 {background: linear-gradient(135deg, #ff7f0e, #ffbb78);}
-.kpi4 {background: linear-gradient(135deg, #d62728, #ff9896);}
-
-/* Sidebar color */
-section[data-testid="stSidebar"] {
-    background-color: #111827;
+/* SCROLLBAR */
+::-webkit-scrollbar {
+    width: 8px;
 }
+::-webkit-scrollbar-thumb {
+    background: #475569;
+    border-radius: 10px;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -98,6 +133,25 @@ if filtered_df.empty:
     st.warning("No data available")
     st.stop()
 
+
+# -----------------------------------
+# 🤖 SMART INSIGHTS
+# -----------------------------------
+st.markdown("## 🤖 Smart Insights")
+
+top_species = filtered_df['Common_Name'].value_counts().idxmax()
+top_location = filtered_df['Location_Type'].value_counts().idxmax()
+avg_temp = round(filtered_df['Temperature'].mean(), 2)
+
+st.info(f"""
+🔥 **Top Species:** {top_species}  
+🌿 **Top Habitat:** {top_location}  
+🌡️ **Avg Temp:** {avg_temp}°C  
+
+📊 **Insight:** Bird activity is strongly influenced by habitat type and environmental conditions.
+""")
+
+
 # -----------------------------------
 # NAVIGATION TABS
 # -----------------------------------
@@ -121,15 +175,20 @@ def style(fig):
 # 📊 OVERVIEW TAB
 # ===================================
 with tab1:
-    st.title("📊 Bird Analytics Dashboard")
+    st.markdown("""
+    <h1 style='text-align: center; background: linear-gradient(90deg,#00DBDE,#FC00FF);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;'>
+    🐦 Bird Analytics Pro Dashboard
+    </h1>
+    """, unsafe_allow_html=True)
 
     # KPI CARDS: Observations, Species, Observers, Avg Temperature
     c1, c2, c3, c4 = st.columns(4)
 
-    c1.markdown(f'<div class="kpi-card kpi1">Observations<br><h2>{len(filtered_df)}</h2></div>', unsafe_allow_html=True)
-    c2.markdown(f'<div class="kpi-card kpi2">Species<br><h2>{filtered_df["Scientific_Name"].nunique()}</h2></div>', unsafe_allow_html=True)
-    c3.markdown(f'<div class="kpi-card kpi3">Observers<br><h2>{filtered_df["Observer"].nunique()}</h2></div>', unsafe_allow_html=True)
-    c4.markdown(f'<div class="kpi-card kpi4">Avg Temp<br><h2>{round(filtered_df["Temperature"].mean(),2)}</h2></div>', unsafe_allow_html=True)
+    c1.markdown(f"<div class='kpi-card kpi1'>Observations<br><h2>{len(filtered_df)}</h2></div>", unsafe_allow_html=True)
+    c2.markdown(f"<div class='kpi-card kpi2'>Species<br><h2>{filtered_df['Scientific_Name'].nunique()}</h2></div>", unsafe_allow_html=True)
+    c3.markdown(f"<div class='kpi-card kpi3'>Observers<br><h2>{filtered_df['Observer'].nunique()}</h2></div>", unsafe_allow_html=True)
+    c4.markdown(f"<div class='kpi-card kpi4'>Avg Temp<br><h2>{round(filtered_df['Temperature'].mean(),2)}</h2></div>", unsafe_allow_html=True)
 
     # ROW 1: Top species and Location Type distribution
     col1, col2 = st.columns(2)
@@ -167,6 +226,26 @@ with tab1:
             fig4 = px.area(yearly, x='Year', y='Observations', markers=True)
             st.plotly_chart(style(fig4), use_container_width=True)
 
+             # TOP LOCATIONS
+    st.subheader("🌿 Top Locations")
+
+    top_loc = filtered_df['Location_Type'].value_counts().head(10).reset_index()
+    top_loc.columns = ['Location', 'Count']
+
+    fig_loc = px.bar(top_loc, x='Location', y='Count')
+    st.plotly_chart(style(fig_loc), use_container_width=True)
+
+
+    # EXTRA TREND
+    st.subheader("📈 Observation Growth Trend")
+
+    trend = filtered_df.groupby('Year').size().reset_index(name='Count')
+
+    if not trend.empty:
+        fig_trend = px.line(trend, x='Year', y='Count', markers=True)
+        st.plotly_chart(style(fig_trend), use_container_width=True)
+
+
 # ===================================
 # 📈 DEEP INSIGHTS TAB
 # ===================================
@@ -183,6 +262,19 @@ with tab2:
     with col6:
         fig6 = px.box(filtered_df, x="Distance", y="Initial_Three_Min_Cnt")
         st.plotly_chart(style(fig6), use_container_width=True)
+
+        # NEW CHART
+    st.subheader("🌡️ Temperature vs Bird Activity")
+
+    if {'Temperature','Initial_Three_Min_Cnt'}.issubset(df.columns):
+        fig_new1 = px.scatter(
+            filtered_df,
+            x='Temperature',
+            y='Initial_Three_Min_Cnt',
+            color='Season' if 'Season' in df.columns else None,
+            opacity=0.7
+        )
+        st.plotly_chart(style(fig_new1), use_container_width=True)
 
     # ROW 2: Heatmap & Top observers
     col7, col8 = st.columns(2)
@@ -204,6 +296,17 @@ with tab2:
     fig9 = px.bar(diversity, x='Location_Type', y='Unique Species')
     st.plotly_chart(style(fig9), use_container_width=True)
 
+    # -----------------------------------
+    # CORRELATION
+    # -----------------------------------
+    st.subheader("🧠 Correlation Heatmap")
+
+    num_df = filtered_df.select_dtypes(include='number')
+
+    if not num_df.empty:
+        fig_corr = px.imshow(num_df.corr(), text_auto=True)
+        st.plotly_chart(style(fig_corr), use_container_width=True)
+
 # ===================================
 # 🌍 MAP TAB
 # ===================================
@@ -223,6 +326,10 @@ with tab3:
         map_type = st.radio("Select Map View", ["🟢 Scatter Map", "🔥 Density Heatmap"], horizontal=True)
     with colB:
         map_style = st.selectbox("Map Style", ["carto-positron", "open-street-map", "carto-darkmatter"])
+
+        radius = st.slider("🔥 Heat Intensity", 5, 50, 25)
+
+        radius = radius
 
     # Scatter Map
     if map_type == "🟢 Scatter Map":
@@ -253,6 +360,7 @@ with tab3:
 
     fig_map.update_layout(mapbox_style=map_style, margin=dict(l=0, r=0, t=40, b=0))
     st.plotly_chart(fig_map, use_container_width=True)
+    
 
     # Geographic KPIs
     st.markdown("### 📊 Geographic Insights")
@@ -275,6 +383,19 @@ with tab3:
 # ===================================
 with tab4:
     st.title("🚀 Bird Analytics App")
+
+
+    # -----------------------------------
+    # DATA QUALITY
+    # -----------------------------------
+    st.markdown("### 🧹 Data Quality Check")
+
+    d1, d2, d3 = st.columns(3)
+
+    d1.metric("Missing Values", int(df.isna().sum().sum()))
+    d2.metric("Duplicate Rows", df.duplicated().sum())
+    d3.metric("Columns", df.shape[1])
+
 
     # About section
     st.markdown("### 📌 About This Dashboard")
@@ -343,6 +464,7 @@ This dashboard can be used for:
 """)
     st.success("🚀 Ready for Portfolio & Deployment!")
 
+
 # -----------------------------------
 # DOWNLOAD BUTTON
 # -----------------------------------
@@ -352,9 +474,48 @@ st.download_button(
     "bird_data.csv"
 )
 
+st.markdown("""
+<div style='text-align:center; opacity:0.7'>
+✨ Built with Streamlit | Data Analytics Project | Portfolio Ready ✨
+</div>
+""", unsafe_allow_html=True)
+
 # -----------------------------------
 # FOOTER
 # -----------------------------------
 st.markdown("---")
 st.caption("🚀 Developed by Hitesh")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
